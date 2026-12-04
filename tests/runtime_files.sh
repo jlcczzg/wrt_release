@@ -46,13 +46,14 @@ REPO_URL=https://github.com/VIKINGYFY/immortalwrt.git
 REPO_BRANCH=owrt
 HOTPLUG="$BUILD_DIR/package/network/config/wifi-scripts/files/etc/hotplug.d/ieee80211/10-wifi-detect"
 mkdir -p "$(dirname "$HOTPLUG")"
-printf '/sbin/wifi config\nubus call network.wireless retry\n' >"$HOTPLUG"
+printf '%s\n' '[ "${ACTION}" = "add" ] && [ -f /etc/board.json ] && /sbin/wifi config --hotplug' >"$HOTPLUG"
 fix_default_set
 fix_default_set
 check_install uci-defaults/992_set-wifi-uci.sh package/base-files/files/usr/libexec/992_set-wifi-uci.sh 755
 [[ ! -e "$BUILD_DIR/package/base-files/files/etc/uci-defaults/992_set-wifi-uci.sh" ]]
+[[ $(grep -Fc '/sbin/wifi config --hotplug && /usr/libexec/992_set-wifi-uci.sh --hotplug' "$HOTPLUG") == 1 ]]
 [[ $(grep -Fc '/usr/libexec/992_set-wifi-uci.sh --hotplug' "$HOTPLUG") == 1 ]]
-echo "PASS: owrt uses one executable libexec hook and removes the legacy hook"
+echo "PASS: owrt hotplug hook preserves upstream conditions and is idempotent"
 
 mkdir "$WORK/core"
 cp -a "$BASE_PATH/modules" "$WORK/core/modules"
