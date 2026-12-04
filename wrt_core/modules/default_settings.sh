@@ -22,7 +22,6 @@ fix_default_set() {
             return 1
         fi
 
-        # 新版上游使用带 --hotplug 的条件命令；旧版使用独立 config/retry 行。
         wifi_hotplug_count=$(grep -Fc '/sbin/wifi config --hotplug' "$wifi_detect_path" || true)
         wifi_config_count=$(grep -Ec '^[[:space:]]*/sbin/wifi config$' "$wifi_detect_path" || true)
         wifi_retry_count=$(grep -Ec '^[[:space:]]*ubus call network\.wireless retry$' "$wifi_detect_path" || true)
@@ -35,7 +34,6 @@ fix_default_set() {
                 echo "错误：VIKINGYFY Wi-Fi 初始化钩子重复出现，拒绝继续。" >&2
                 return 1
             fi
-
             if ! awk '
                 index($0, "/sbin/wifi config --hotplug") {
                     config_count++
@@ -56,7 +54,6 @@ fix_default_set() {
                 echo "错误：VIKINGYFY Wi-Fi 初始化钩子重复出现，拒绝继续。" >&2
                 return 1
             fi
-
             if ! awk -v apply="$wifi_apply_line" '
                 /^[[:space:]]*\/sbin\/wifi config$/ { config = NR }
                 index($0, apply) { hook = NR; hooks++ }
@@ -73,125 +70,6 @@ fix_default_set() {
 
         install -Dm755 "$BASE_PATH/files/uci-defaults/992_set-wifi-uci.sh" "$BUILD_DIR/package/base-files/files/usr/libexec/992_set-wifi-uci.sh"
         rm -f "$wifi_defaults_path"
-    else
-        install -Dm544 "$BASE_PATH/files/uci-defaults/992_set-wifi-uci.sh" "$wifi_defaults_path"
-    fi
-
-    if [ -f "$BUILD_DIR/package/emortal/autocore/files/tempinfo" ]; then
-        if [ -f "$BASE_PATH/files/misc/tempinfo" ]; then
-            \cp -f "$BASE_PATH/files/misc/tempinfo" "$BUILD_DIR/package/emortal/autocore/files/tempinfo"
-        fi
-    fi
-}
-
-install_opkg_distfeeds() {
-    local emortal_def_dir="$BUILD_DIR/package/emortal/default-settings"
-    local distfeeds_conf="$emortal_def_dir/files/99-distfeeds.conf"
-
-    if [ -d "$emortal_def_dir" ] && [ ! -f "$distfeeds_conf" ]; then
-        cat <<'EOF' >"$distfeeds_conf"
-src/gz openwrt_base https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/base/
-src/gz openwrt_luci https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/luci/
-src/gz openwrt_packages https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/packages/
-src/gz openwrt_routing https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/routing/
-src/gz openwrt_telephony https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/telephony/
-EOF
-
-        sed -i "/define Package\/default-settings\/install/a\\
-\\t\$(INSTALL_DIR) \$(1)/etc\\n\
-\t\$(INSTALL_DATA) ./files/99-distfeeds.conf \$(1)/etc/99-distfeeds.conf\n" $emortal_def_dir/Makefile
-
-        sed -i "/exit 0/i\\
-[ -f \'/etc/99-distfeeds.conf\' ] && mv \'/etc/99-distfeeds.conf\' \'/etc/opkg/distfeeds.conf\'\n\
-sed -ri \'/check_signature/s@^[^#]@#&@\' /etc/opkg.conf\n" $emortal_def_dir/files/99-default-settings
-    fi
-}
- "$wifi_detect_path" || true)
-        wifi_retry_count=$(grep -Ec '^[[:space:]]*ubus call network\.wireless retry
-    else
-        install -Dm544 "$BASE_PATH/files/uci-defaults/992_set-wifi-uci.sh" "$wifi_defaults_path"
-    fi
-
-    if [ -f "$BUILD_DIR/package/emortal/autocore/files/tempinfo" ]; then
-        if [ -f "$BASE_PATH/files/misc/tempinfo" ]; then
-            \cp -f "$BASE_PATH/files/misc/tempinfo" "$BUILD_DIR/package/emortal/autocore/files/tempinfo"
-        fi
-    fi
-}
-
-install_opkg_distfeeds() {
-    local emortal_def_dir="$BUILD_DIR/package/emortal/default-settings"
-    local distfeeds_conf="$emortal_def_dir/files/99-distfeeds.conf"
-
-    if [ -d "$emortal_def_dir" ] && [ ! -f "$distfeeds_conf" ]; then
-        cat <<'EOF' >"$distfeeds_conf"
-src/gz openwrt_base https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/base/
-src/gz openwrt_luci https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/luci/
-src/gz openwrt_packages https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/packages/
-src/gz openwrt_routing https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/routing/
-src/gz openwrt_telephony https://downloads.immortalwrt.org/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/telephony/
-EOF
-
-        sed -i "/define Package\/default-settings\/install/a\\
-\\t\$(INSTALL_DIR) \$(1)/etc\\n\
-\t\$(INSTALL_DATA) ./files/99-distfeeds.conf \$(1)/etc/99-distfeeds.conf\n" $emortal_def_dir/Makefile
-
-        sed -i "/exit 0/i\\
-[ -f \'/etc/99-distfeeds.conf\' ] && mv \'/etc/99-distfeeds.conf\' \'/etc/opkg/distfeeds.conf\'\n\
-sed -ri \'/check_signature/s@^[^#]@#&@\' /etc/opkg.conf\n" $emortal_def_dir/files/99-default-settings
-    fi
-}
- "$wifi_detect_path" || true)
-        wifi_hook_count=$(grep -Fc '/usr/libexec/992_set-wifi-uci.sh --hotplug' "$wifi_detect_path" || true)
-
-        install -Dm755 "$BASE_PATH/files/uci-defaults/992_set-wifi-uci.sh" "$BUILD_DIR/package/base-files/files/usr/libexec/992_set-wifi-uci.sh"
-        rm -f "$wifi_defaults_path"
-
-        if [[ "$wifi_hotplug_count" == "1" ]]; then
-            # 保留上游 ACTION=add 和 board.json 条件，将自定义初始化
-            # 追加到同一条 && 命令链，避免在条件不满足时提前执行。
-            if [[ "$wifi_hook_count" == "0" ]]; then
-                sed -i '\|/sbin/wifi config --hotplug| s|$| \&\& /usr/libexec/992_set-wifi-uci.sh --hotplug|' "$wifi_detect_path"
-            elif [[ "$wifi_hook_count" != "1" ]]; then
-                echo "错误：VIKINGYFY Wi-Fi 初始化钩子重复出现，拒绝继续。" >&2
-                return 1
-            fi
-
-            if ! awk '
-                index($0, "/sbin/wifi config --hotplug") {
-                    config_count++
-                    config_pos = index($0, "/sbin/wifi config --hotplug")
-                    hook_pos = index($0, "/usr/libexec/992_set-wifi-uci.sh --hotplug")
-                    if (hook_pos > config_pos && hook_pos > 0) valid_line++
-                }
-                index($0, "/usr/libexec/992_set-wifi-uci.sh --hotplug") { hooks++ }
-                END { exit !(config_count == 1 && hooks == 1 && valid_line == 1) }
-            ' "$wifi_detect_path"; then
-                echo "错误：VIKINGYFY Wi-Fi 初始化钩子未正确追加到 wifi config --hotplug 条件链。" >&2
-                return 1
-            fi
-        elif [[ "$wifi_config_count" == "1" && "$wifi_retry_count" == "1" ]]; then
-            # 兼容旧版上游：在 wifi config 和 ubus retry 之间插入初始化。
-            if [[ "$wifi_hook_count" == "0" ]]; then
-                sed -i '/^[[:space:]]*\/sbin\/wifi config$/a\    /usr/libexec/992_set-wifi-uci.sh --hotplug' "$wifi_detect_path"
-            elif [[ "$wifi_hook_count" != "1" ]]; then
-                echo "错误：VIKINGYFY Wi-Fi 初始化钩子重复出现，拒绝继续。" >&2
-                return 1
-            fi
-
-            if ! awk -v apply="$wifi_apply_line" '
-                /^[[:space:]]*\/sbin\/wifi config$/ { config = NR }
-                index($0, apply) { hook = NR; hooks++ }
-                /^[[:space:]]*ubus call network\.wireless retry$/ { retry = NR }
-                END { exit !(config && hooks == 1 && retry && config < hook && hook < retry) }
-            ' "$wifi_detect_path"; then
-                echo "错误：VIKINGYFY 旧版 Wi-Fi 初始化钩子没有位于配置生成与无线 retry 之间。" >&2
-                return 1
-            fi
-        else
-            echo "错误：无法识别 VIKINGYFY owrt 的 IEEE 802.11 热插拔流程。" >&2
-            return 1
-        fi
     else
         install -Dm544 "$BASE_PATH/files/uci-defaults/992_set-wifi-uci.sh" "$wifi_defaults_path"
     fi
